@@ -43,6 +43,16 @@ Results for 10,000 simulated leads with an AI error of 6 points (seed 13):
 
 The demo starts with five leads. One repeat and one with no phone number are dropped. The other three score 74.5 (HOT), 48.5 (WARM) and 23 (COLD).
 
+## Code
+
+| File | What it does |
+| --- | --- |
+| [workflow.json](workflow.json) | The n8n workflow, ready to import |
+| [lead_scoring.py](lead_scoring.py) | The workflow's scoring steps in Python |
+| [lead_simulation.py](lead_simulation.py) | The simulation of scoring mistakes |
+| [test_lead_scoring.py](test_lead_scoring.py) | Tests for the scoring |
+| [test_lead_simulation.py](test_lead_simulation.py) | Tests for the simulation |
+
 ## Run the simulation
 
 ```bash
