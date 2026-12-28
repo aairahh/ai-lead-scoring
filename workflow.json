@@ -1,0 +1,28 @@
+{
+  "id": "demoScoring00001",
+  "name": "AI lead scoring (demo)",
+  "nodes": [
+    {"id": "note", "name": "Note", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [-40, -200], "parameters": {"content": "## Scores are made up\n**Sample leads** already holds the five clue scores that Gemini would return. To go live, replace it with a webhook and a Gemini node.", "width": 420, "height": 160}},
+    {"id": "run-demo", "name": "Run demo", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0], "parameters": {}},
+    {"id": "sample-leads", "name": "Sample leads", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0], "parameters": {"jsCode": "return [\n  { phone: '910000000001', clues: { budget: 80, urgency: 90, fit: 70, engagement: 60, intent: 50 } },\n  { phone: '910000000002', clues: { budget: 50, urgency: 40, fit: 60, engagement: 50, intent: 40 } },\n  { phone: '910000000003', clues: { budget: 20, urgency: 10, fit: 40, engagement: 30, intent: 20 } },\n  { phone: '910000000001', clues: { budget: 80, urgency: 90, fit: 70, engagement: 60, intent: 50 } },\n  { phone: '', clues: { budget: 90, urgency: 90, fit: 90, engagement: 90, intent: 90 } },\n].map((json) => ({ json }));"}},
+    {"id": "check-and-remove-duplicates", "name": "Check and remove duplicates", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [400, 0], "parameters": {"jsCode": "const seen = new Set();\nreturn $input.all().filter(({ json }) => json.phone && !seen.has(json.phone) && seen.add(json.phone));"}},
+    {"id": "weighted-score", "name": "Weighted score", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [600, 0], "parameters": {"jsCode": "const WEIGHTS = { budget: 0.30, urgency: 0.25, fit: 0.20, engagement: 0.15, intent: 0.10 };\nreturn $input.all().map(({ json }) => {\n  const total = Object.entries(WEIGHTS).reduce((sum, [clue, weight]) => sum + weight * json.clues[clue], 0);\n  const score = Math.round(total * 10) / 10;\n  return { json: { phone: json.phone, score, level: score >= 60 ? 'HOT' : score >= 40 ? 'WARM' : 'COLD' } };\n});"}},
+    {"id": "route-by-level", "name": "Route by level", "type": "n8n-nodes-base.switch", "typeVersion": 3.2, "position": [800, 0], "parameters": {"mode": "expression", "numberOutputs": 3, "output": "={{ ['HOT', 'WARM', 'COLD'].indexOf($json.level) }}"}},
+    {"id": "book-meeting", "name": "Book meeting", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1020, -160], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, next: 'book a meeting' } }));"}},
+    {"id": "send-reply", "name": "Send reply", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1020, 0], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, next: 'send a reply' } }));"}},
+    {"id": "send-thank-you", "name": "Send thank-you", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1020, 160], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, next: 'send a thank-you' } }));"}},
+    {"id": "update-sheet", "name": "Update sheet", "type": "n8n-nodes-base.noOp", "typeVersion": 1, "position": [1240, 0], "parameters": {}}
+  ],
+  "connections": {
+    "Run demo": {"main": [[{"node": "Sample leads", "type": "main", "index": 0}]]},
+    "Sample leads": {"main": [[{"node": "Check and remove duplicates", "type": "main", "index": 0}]]},
+    "Check and remove duplicates": {"main": [[{"node": "Weighted score", "type": "main", "index": 0}]]},
+    "Weighted score": {"main": [[{"node": "Route by level", "type": "main", "index": 0}]]},
+    "Route by level": {"main": [[{"node": "Book meeting", "type": "main", "index": 0}], [{"node": "Send reply", "type": "main", "index": 0}], [{"node": "Send thank-you", "type": "main", "index": 0}]]},
+    "Book meeting": {"main": [[{"node": "Update sheet", "type": "main", "index": 0}]]},
+    "Send reply": {"main": [[{"node": "Update sheet", "type": "main", "index": 0}]]},
+    "Send thank-you": {"main": [[{"node": "Update sheet", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
